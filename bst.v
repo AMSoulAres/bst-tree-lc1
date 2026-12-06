@@ -495,7 +495,18 @@ Lemma ForallT_remove_min :
     remove_min l k v r = (m, w, t') ->
     P m w /\ ForallT P t'.
 Proof.
-(* Substitua esta linha pela sua prova. *)Admitted.
+  intros V P l.
+  induction l as [| ll IHll lk lv lr IHlr]; intros r t' k m' v w' H1 H2.
+  - simpl in *. inv H2. destruct H1. split.
+    + exact H. 
+    + apply H0.
+  - simpl in *. destruct H1 as [h1 [h2 h3]]. destruct (remove_min ll lk lv lr) as [[m w] t] eqn:Hrm.
+    inv H2. destruct (IHll lr t lk m' lv w' h2 Hrm) as [Hm Ht]. simpl. repeat split.
+    + apply Hm.
+    + exact h1.
+    + exact Ht.
+    + exact h3.
+Qed. 
 
 (** *** Questão 7 *)
 (** Prove que [remove_min], aplicada aos componentes de uma árvore binária
@@ -508,7 +519,21 @@ Lemma remove_min_BST :
     remove_min l k v r = (m, w, t') ->
     BST t' /\ ForallT (fun y _ => y > m) t'.
 Proof.
-(* Substitua esta linha pela sua prova. *)Admitted.
+  intros V l. induction l as [| ll IHll lk lv lr IHlr]; intros r t' k m v w H1 H2. repeat split.
+  - simpl in *. inv H2. inv H1. exact H7.
+  - simpl in *. inv H2. inv H1. exact H5.
+  - simpl in *. destruct (remove_min ll lk lv lr) as [[m' w'] t] eqn:Hrm. inv H1. inv H2.
+      destruct (IHll lr t lk m lv w H7 Hrm) as [Hbst Hgt].
+      destruct (ForallT_remove_min _ _ _ _ _ _ _ _ _ H5 Hrm) as [Hm Ht].
+      split.
+      + auto.
+      + simpl. repeat split.
+        * exact Hm.
+        * exact Hgt.
+        * apply (ForallT_impl V (fun y _ => y > k) (fun y _ => y > m) r).
+          -- intros. lia.
+          -- exact H6.
+Qed.
 
 (** *** Questão 8 *)
 (** Prove que, se todos os nós de [t] satisfazem uma propriedade [P], então
@@ -517,7 +542,26 @@ Proof.
 Lemma ForallT_delete : forall (V : Type) (P : key -> V -> Prop) (k : key) (t : tree V),
     ForallT P t -> ForallT P (delete k t).
 Proof.
-(* Substitua esta linha pela sua prova. *)Admitted.
+intros. induction t.
+ - simpl. auto.
+ - simpl. bdall. inv H. inv H2.
+  + simpl. repeat split.
+   * exact H1.
+   * apply IHt1. exact H.
+   * exact H3.
+  + simpl. inv H. destruct H3. repeat split. 
+   * exact H2.
+   * exact H.
+   * apply IHt2. exact H3.
+  + simpl in *. destruct H as [h1 [h2 h3]]. destruct t2 as [| rl rk rv rr].
+   * exact h2.
+   * destruct (remove_min rl rk rv rr) as [[m w] t'] eqn:Hrm.
+     destruct (ForallT_remove_min _ _ _ _ _ _ _ _ _ h3 Hrm) as [Hm Ht].
+     simpl. repeat split.
+     ** exact Hm.
+     ** exact h2.
+     ** exact Ht.
+Qed. 
 
 (** *** Questão 9 *)
 (** Prove que, ao receber uma árvore binária de busca como argumento, a
@@ -526,4 +570,29 @@ Proof.
 Theorem delete_BST : forall (V : Type) (k : key) (t : tree V),
     BST t -> BST (delete k t).
 Proof.
-(* Substitua esta linha pela sua prova. *)Admitted.
+  intros. induction t.
+  - auto.
+  - simpl. bdall. inv H.
+    + apply BST_T.
+      * apply ForallT_delete. exact H5.
+      * exact H6.
+      * apply IHt1. exact H7.
+      * exact H8.
+    + inv H. apply BST_T.
+      * exact H6.
+      * apply ForallT_delete. exact H7.
+      * exact H8.
+      * apply IHt2. exact H9.
+    + destruct t2 as [| rl rk rv rr].
+     * inv H. exact H8.
+     * destruct (remove_min rl rk rv rr) as [[m w] t'] eqn:Hrm. inv H.
+       destruct (remove_min_BST _ _ _ _ _ _ _ _ H9 Hrm).
+       destruct (ForallT_remove_min _ _ _ _ _ _ _ _ _ H7 Hrm).
+      apply BST_T.
+      ** apply (ForallT_impl V (fun y _ => y < k0) (fun y _ => y < m) t1).
+      *** intros. lia.
+      *** exact H6.
+      ** exact H2.
+      ** exact H8.
+      ** exact H.
+Qed.
